@@ -84,3 +84,35 @@ for t, rot, nome in [(.5, '0,5', 'sensibilidade_eta_0,5min'), (15., '15', 'sensi
         fig.savefig(OUT / f'comparacao_{nome}.{ext}', dpi=300, bbox_inches='tight', facecolor='white')
     plt.close(fig)
 print('ok')
+
+# ------------------------------------------------------------------ teste cego (7 em cima; 8 e 14 embaixo)
+pc = pd.read_csv(D / 'paralelo_curvas_teste_cego.csv')
+sc = pd.read_csv(D / 'serial_curvas_16_ensaios.csv')
+mc = pd.read_csv(D / 'medicoes_teste_cego.csv')
+fig = plt.figure(figsize=(10, 7.8))
+gs = fig.add_gridspec(2, 4)
+eixos = {7: fig.add_subplot(gs[0, 1:3]), 8: fig.add_subplot(gs[1, 0:2]), 14: fig.add_subplot(gs[1, 2:4])}
+for e, ax in eixos.items():
+    p, s, m = pc[pc.ensaio_id == e], sc[sc.ensaio == e], mc[mc.ensaio_id == e]
+    eta, ca = p.razao_molar_eta.iloc[0], p.C_acid_0_mol_L.iloc[0]
+    ax.plot(p.tempo_min, p.X_pbm, ':', color=COR_WB, lw=2.4)
+    ax.plot(p.tempo_min, p.x_hat, '-', color=COR_P, lw=3)
+    ax.plot(s.t_min, s.XZn, '-', color=COR_S, lw=3)
+    ax.axhline(min(1, eta), color=COR_LIM, ls=':', lw=1.2)
+    ax.scatter(m.tempo_min, m.X_zn_exp, s=50, fc='white', ec='black', lw=1.3, zorder=6, clip_on=False)
+    ax.text(.03, .96, f'Ensaio {e}*', transform=ax.transAxes, fontweight='bold', va='top', fontsize=15.5)
+    ax.text(.97, .05, f'$C_{{\\mathrm{{A0}}}}$ = {ca:.2f} mol/L, η = {eta:.2f}'.replace('.', ','), transform=ax.transAxes,
+            ha='right', va='bottom', fontsize=12)
+    ax.set(xlim=(-.3, 15.5), ylim=(0, 1.2), xticks=[0, 5, 10, 15], yticks=np.arange(0, 1.01, .2))
+    ax.yaxis.set_major_formatter(virg); ax.grid(color='#bfbfbf', lw=.8, ls=':'); ax.tick_params(direction='in', top=True, right=True)
+fig.supxlabel('Tempo de reação, $t$ (min)', fontsize=15); fig.supylabel(r'Conversão de zinco, $X_{\mathrm{Zn}}$ (–)', fontsize=15)
+fig.legend(handles=[Line2D([], [], color=COR_WB, ls=':', lw=3, marker='^', ms=9, label='White-box'),
+                    Line2D([], [], color=COR_P, lw=3, marker='o', ms=8, label='Híbrido paralelo'),
+                    Line2D([], [], color=COR_S, lw=3, marker='o', ms=8, label='Híbrido serial'),
+                    Line2D([], [], color=COR_LIM, ls=':', lw=1.2, label='Limite estequiométrico, min(1; η)'),
+                    Line2D([], [], ls='none', marker='o', mfc='white', mec='black', mew=1.3, ms=7, label='Experimental')],
+           loc='upper center', ncol=3, frameon=False, fontsize=12, bbox_to_anchor=(.5, 1.01))
+fig.tight_layout(rect=(0, 0, 1, .93))
+for ext in ('png', 'pdf'):
+    fig.savefig(OUT / f'comparacao_teste_cego.{ext}', dpi=300, bbox_inches='tight', facecolor='white')
+plt.close(fig)
